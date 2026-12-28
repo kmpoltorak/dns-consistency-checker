@@ -1,6 +1,6 @@
 module github.com/kmpoltorak/dns-consistency-checker
 
-go 1.27.1
+go 1.27.5
 
 require (
 	github.com/miekg/dns v1.1.73
