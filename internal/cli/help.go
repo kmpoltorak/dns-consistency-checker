@@ -5,6 +5,7 @@ concurrently and report whether their answers are consistent.
 
 Usage:
   dns-consistency-checker check [flags]    Run a consistency check
+  dns-consistency-checker serve [flags]    Run the web page and JSON API
   dns-consistency-checker version          Print the version
   dns-consistency-checker help [command]   Show help
 
@@ -118,4 +119,22 @@ Examples:
   dns-consistency-checker check --host api.example.com --server 1.1.1.1 \
     --server 8.8.8.8 --expected 10.20.30.40 --expected 10.20.30.41
   dns-consistency-checker check --host 192.0.2.10 --type PTR --config config.yaml
+`
+
+const serveHelp = `Usage:
+  dns-consistency-checker serve [flags]
+
+Serves a web page and GET /api/check?host=NAME&type=TYPE, which returns the
+same JSON as 'check --output json'. Visitors choose only the name and the
+record type; resolvers, timeouts and retries are the operator's.
+There is no login: keep it on a trusted network.
+
+  --listen ADDR           Address to listen on (default 127.0.0.1:8080)
+  --max-checks N          Checks that may run at once; more get HTTP 429
+                          (default 4)
+  --server, --servers-file, --config
+                          Resolvers and defaults, as for 'check'. The
+                          DNS_* environment variables apply too.
+
+GET /healthz answers "ok" while the server runs.
 `
