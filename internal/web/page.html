@@ -3,65 +3,75 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{with .Doc}}{{.Query.Name}} {{.Query.Type}}: {{.Summary.Status}} · {{end}}DNS consistency checker</title>
+<title>{{with .Doc}}{{.Query.Name}} {{.Query.Type}}: {{.Summary.Status}} · {{end}}DNS Consistency Checker</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<header class="top"><div>
+  <a class="brand" href="/"><div><h1>DNS Consistency Checker</h1><p>One question, many resolvers</p></div></a>
+  {{with .Doc}}<a class="muted" href="/api/check?host={{$.Host}}&amp;type={{$.Type}}">JSON</a>{{end}}
+</div></header>
 <main>
-  <h1>DNS consistency checker</h1>
-  <p class="lead">Asks many resolvers the same question at once and shows whether their answers agree.</p>
-
-  <form method="get" action="/" role="search">
-    <div class="row">
-      <div class="name">
-        <label for="host">Name</label>
-        <input id="host" name="host" type="text" value="{{.Host}}" placeholder="example.com"
-               required maxlength="1024" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus>
+  <div class="side">
+    <section class="card">
+      <h2>New check</h2>
+      <form method="get" action="/" role="search">
+        <div class="query">
+          <label class="label">Name
+            <input class="field mono" name="host" type="text" value="{{.Host}}" placeholder="example.com"
+                   required maxlength="1024" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus></label>
+          <label class="label">Type
+            <select class="field" name="type">{{$t := .Type}}{{range .Types}}<option{{if eq . $t}} selected{{end}}>{{.}}</option>{{end}}</select></label>
+        </div>
+        <button type="submit">Check</button>
+      </form>
+    </section>
+    {{with .Doc}}{{with .Issues}}
+    <section class="card">
+      <h2 class="section">Findings</h2>
+      <ul class="findings">{{range .}}<li><span class="{{if eq .Severity "error"}}bad{{else if eq .Severity "warning"}}warn{{else}}muted{{end}}">{{.Severity}}</span><span>{{with .Resolver}}<code>{{.}}</code> {{end}}{{.Message}}</span></li>{{end}}</ul>
+    </section>
+    {{end}}{{end}}
+  </div>
+  <div class="content">
+    {{with .Error}}<p class="card alert" role="alert">{{.}}</p>{{end}}
+    {{with .Doc}}
+    {{$s := .Summary.Status}}
+    <section class="card" aria-live="polite">
+      <div class="headline">
+        <div>
+          <strong>{{if eq $s "CONSISTENT"}}All resolvers agree{{else if eq $s "INCONSISTENT"}}Resolvers give different answers{{else if eq $s "PARTIAL_FAILURE"}}Answers agree, but some resolvers failed{{else}}No resolver gave a usable answer{{end}}</strong>
+          <p class="muted mono">{{.Query.Name}} {{.Query.Type}}</p>
+        </div>
+        <span class="pill {{if eq $s "CONSISTENT"}}ok{{else if eq $s "PARTIAL_FAILURE"}}warn{{else}}bad{{end}}">{{$s}}</span>
       </div>
-      <div>
-        <label for="type">Type</label>
-        <select id="type" name="type">{{$t := .Type}}{{range .Types}}<option{{if eq . $t}} selected{{end}}>{{.}}</option>{{end}}</select>
-      </div>
-      <button type="submit">Check</button>
-    </div>
-  </form>
-
-  {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
-
-  {{with .Doc}}
-  <section class="verdict {{lower .Summary.Status}}" aria-live="polite">
-    <p class="query">{{.Query.Name}} {{.Query.Type}}</p>
-    <p class="answer">{{.Summary.Status}}</p>
-    <p>{{.Summary.Successful}} of {{.Summary.ResolversTotal}} resolvers answered, {{.Summary.Groups}} distinct answer{{if ne .Summary.Groups 1}}s{{end}}.</p>
-  </section>
-
-  <h2>Answers by resolver</h2>
-  <div class="scroll">
-  <table>
-    <thead><tr><th scope="col">Resolver</th><th scope="col">Status</th><th scope="col">Answer</th><th scope="col">Group</th><th scope="col">Time</th></tr></thead>
-    <tbody>
-    {{$major := .Summary.MajorityGroup}}
-    {{range .Results}}
-    <tr class="{{if .Error}}failed{{else if and $major (ne .Group $major)}}outlier{{else}}agrees{{end}}">
-      <td>{{with .Resolver.Name}}{{.}}<br>{{end}}<code>{{with .Resolver.Address}}{{.}}{{else}}{{.Resolver.Host}}{{end}}</code></td>
-      <td>{{.Status}}</td>
-      <td>{{if .Error}}{{.Error.Message}}{{else}}<pre>{{range .CNAMEChain}}{{.}}
+    </section>
+    <section class="card">
+      <h2 class="section">{{.Summary.Successful}} of {{.Summary.ResolversTotal}} resolvers answered</h2>
+      <div class="scroll">
+      <table>
+        <thead><tr><th scope="col">Resolver</th><th scope="col">Result</th><th scope="col">Answer</th><th scope="col">Group</th><th scope="col">Time</th></tr></thead>
+        <tbody>
+        {{$major := .Summary.MajorityGroup}}
+        {{range .Results}}
+        <tr>
+          <td>{{with .Resolver.Name}}{{.}}<br>{{end}}<span class="muted mono">{{with .Resolver.Address}}{{.}}{{else}}{{.Resolver.Host}}{{end}}</span></td>
+          <td><span class="dot {{if .Error}}bad{{else if and $major (ne .Group $major)}}warn{{else}}ok{{end}}">{{.Status}}</span></td>
+          <td>{{if .Error}}{{.Error.Message}}{{else}}<pre>{{range .CNAMEChain}}{{.}}
 {{end}}{{range .Answers}}{{.Value}}
 {{else}}no records{{end}}</pre>{{end}}</td>
-      <td>{{if .Group}}{{.Group}}{{else}}–{{end}}</td>
-      <td>{{.DurationMS}} ms</td>
-    </tr>
-    {{end}}
-    </tbody>
-  </table>
+          <td>{{if .Group}}{{.Group}}{{else}}–{{end}}</td>
+          <td class="mono">{{.DurationMS}} ms</td>
+        </tr>
+        {{end}}
+        </tbody>
+      </table>
+      </div>
+    </section>
+    {{else}}{{if not .Error}}
+    <section class="card empty"><strong>No check yet</strong><p>Enter a name to ask every configured resolver the same question at once and see whether their answers agree.</p></section>
+    {{end}}{{end}}
   </div>
-
-  {{with .Issues}}
-  <h2>Findings</h2>
-  <ul>{{range .}}<li class="{{.Severity}}">{{with .Resolver}}{{.}}: {{end}}{{.Message}}</li>{{end}}</ul>
-  {{end}}
-  <p class="lead"><a href="/api/check?host={{$.Host}}&amp;type={{$.Type}}">This check as JSON</a></p>
-  {{end}}
 </main>
 </body>
 </html>

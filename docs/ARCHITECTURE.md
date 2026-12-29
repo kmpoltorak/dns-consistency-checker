@@ -195,6 +195,7 @@ internal/dnsclient/            resolver parsing, UDP/TCP exchange, TCP fallback,
 internal/normalize/            record type registry, normalization, expected-value parsing
 internal/compare/              consistency engine: groups, majority, outliers, TTL, expected, issues, status
 internal/output/               JSON/YAML schema, table rendering, export
+internal/web/                  page and JSON API of the serve command
 internal/testdns/              local DNS test server (tests only)
 testdata/                      example resolver list, config, expected file
 docs/                          Getting Started, Reference, Architecture
