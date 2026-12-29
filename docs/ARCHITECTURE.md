@@ -232,7 +232,7 @@ unavailable.
 ## CI
 
 GitHub Actions ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs
-gofmt verification, `go vet`, `go build` and `go test` on Linux, macOS and
+gofmt verification, `go vet`, `go build` and `go test` on Linux and
 Windows, `go test -race` on Linux, golangci-lint, govulncheck, and a Docker
 build with a smoke test. It also runs weekly, so newly published
 vulnerabilities in dependencies or the Go toolchain are reported even without

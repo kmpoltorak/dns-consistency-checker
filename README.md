@@ -140,7 +140,7 @@ make docker-build
 
 Integration tests run the whole CLI against DNS servers started in-process
 (`internal/testdns`), so they need no network and can fake any response code,
-truncation or timeout. CI runs the tests on Linux, macOS and Windows, plus a
+truncation or timeout. CI runs the tests on Linux and Windows, plus a
 weekly vulnerability scan. Design notes: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 Built with an AI coding assistant. I wrote the spec and reviewed every change.
