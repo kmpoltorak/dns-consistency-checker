@@ -50,6 +50,11 @@ Issues:
 
 ## Install
 
+Binaries for Linux and macOS (amd64, arm64) are in
+[Releases](https://github.com/kmpoltorak/dns-consistency-checker/releases), and
+`ghcr.io/kmpoltorak/dns-consistency-checker` is an image for amd64 and arm64.
+Or with Go:
+
 ```bash
 go install github.com/kmpoltorak/dns-consistency-checker/cmd/dns-consistency-checker@latest
 ```

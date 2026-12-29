@@ -5,8 +5,9 @@ LDFLAGS  := -s -w -X $(PKG)/internal/cli.Version=$(VERSION)
 GOLANGCI ?= golangci-lint
 GOVULNCHECK_VERSION ?= v1.8.0
 ARGS     ?= help
+PLATFORMS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64
 
-.PHONY: build test test-race test-integration fmt fmt-check vet lint vulncheck run clean docker-build
+.PHONY: build test test-race test-integration fmt fmt-check vet lint vulncheck run release clean docker-build
 
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags "$(LDFLAGS)" -o bin/$(BINARY) ./cmd/$(BINARY)
@@ -46,3 +47,13 @@ clean:
 
 docker-build:
 	docker build --build-arg VERSION=$(VERSION) -t $(BINARY):$(VERSION) -t $(BINARY):latest .
+
+# dist/$(BINARY)_<version>_<os>_<arch>.tar.gz (binary, README, LICENSE) and checksums.txt
+release:
+	@set -e; for p in $(PLATFORMS); do \
+		os=$${p%/*}; arch=$${p#*/}; name=$(BINARY)_$(VERSION)_$${os}_$$arch; \
+		echo "building $$name"; mkdir -p dist/$$name; \
+		GOOS=$$os GOARCH=$$arch CGO_ENABLED=0 go build -trimpath -ldflags "$(LDFLAGS)" -o dist/$$name/$(BINARY) ./cmd/$(BINARY); \
+		cp README.md LICENSE dist/$$name/; tar -C dist -czf dist/$$name.tar.gz $$name; \
+	done
+	cd dist && (command -v sha256sum >/dev/null && sha256sum *_$(VERSION)_*.tar.gz || shasum -a 256 *_$(VERSION)_*.tar.gz) > checksums.txt
