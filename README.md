@@ -97,7 +97,22 @@ environment variables > config file > built-in defaults.
 | `--export PATH` | also write the full result to `.json` / `.yaml` |
 | `-v` | diagnostics on stderr and extra table columns |
 
-Environment variables: `DNS_PROTOCOL`, `DNS_QUERY_TIMEOUT`, `DNS_RETRIES`,
+### Web page
+
+```bash
+dns-consistency-checker serve --listen 127.0.0.1:8080 --config config.yaml
+```
+
+Open http://127.0.0.1:8080, or `GET /api/check?host=example.com&type=MX` for the
+same JSON as `check --output json`. `GET /healthz` answers `ok`. Visitors choose
+only the name and the type; resolvers, timeouts and retries come from the flags
+(`--server`, `--servers-file`, `--config`), environment and config file of the
+server. `--max-checks` (default 4) limits checks running at once; more get HTTP 429.
+The page has no JavaScript and sends a strict Content-Security-Policy.
+
+### Environment
+
+`DNS_PROTOCOL`, `DNS_QUERY_TIMEOUT`, `DNS_RETRIES`,
 `DNS_RETRY_DELAY`, `DNS_MAX_CONCURRENCY`.
 
 Answers are compared as normalized RRsets: the response code, CNAME chain (the
@@ -118,6 +133,7 @@ TTLs do not. Comparison rules, the YAML config and the JSON/YAML schema are in
 
 ## Limitations
 
+- `serve` has no login, and each check sends a query to every configured resolver: keep it on a trusted network or behind a reverse proxy with access control.
 - UDP and TCP only: no DNS over TLS, HTTPS or QUIC.
 - No DNSSEC validation; the AD flag is reported as the resolver sent it.
 - Record types beyond the ten listed (HTTPS/SVCB, DS, DNSKEY, TLSA, NAPTR) are not supported.

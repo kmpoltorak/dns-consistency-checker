@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{with .Doc}}{{.Query.Name}} {{.Query.Type}}: {{.Summary.Status}} · {{end}}DNS consistency checker</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <h1>DNS consistency checker</h1>
+  <p class="lead">Asks many resolvers the same question at once and shows whether their answers agree.</p>
+
+  <form method="get" action="/" role="search">
+    <div class="row">
+      <div class="name">
+        <label for="host">Name</label>
+        <input id="host" name="host" type="text" value="{{.Host}}" placeholder="example.com"
+               required maxlength="1024" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus>
+      </div>
+      <div>
+        <label for="type">Type</label>
+        <select id="type" name="type">{{$t := .Type}}{{range .Types}}<option{{if eq . $t}} selected{{end}}>{{.}}</option>{{end}}</select>
+      </div>
+      <button type="submit">Check</button>
+    </div>
+  </form>
+
+  {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+
+  {{with .Doc}}
+  <section class="verdict {{lower .Summary.Status}}" aria-live="polite">
+    <p class="query">{{.Query.Name}} {{.Query.Type}}</p>
+    <p class="answer">{{.Summary.Status}}</p>
+    <p>{{.Summary.Successful}} of {{.Summary.ResolversTotal}} resolvers answered, {{.Summary.Groups}} distinct answer{{if ne .Summary.Groups 1}}s{{end}}.</p>
+  </section>
+
+  <h2>Answers by resolver</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th scope="col">Resolver</th><th scope="col">Status</th><th scope="col">Answer</th><th scope="col">Group</th><th scope="col">Time</th></tr></thead>
+    <tbody>
+    {{$major := .Summary.MajorityGroup}}
+    {{range .Results}}
+    <tr class="{{if .Error}}failed{{else if and $major (ne .Group $major)}}outlier{{else}}agrees{{end}}">
+      <td>{{with .Resolver.Name}}{{.}}<br>{{end}}<code>{{with .Resolver.Address}}{{.}}{{else}}{{.Resolver.Host}}{{end}}</code></td>
+      <td>{{.Status}}</td>
+      <td>{{if .Error}}{{.Error.Message}}{{else}}<pre>{{range .CNAMEChain}}{{.}}
+{{end}}{{range .Answers}}{{.Value}}
+{{else}}no records{{end}}</pre>{{end}}</td>
+      <td>{{if .Group}}{{.Group}}{{else}}–{{end}}</td>
+      <td>{{.DurationMS}} ms</td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+
+  {{with .Issues}}
+  <h2>Findings</h2>
+  <ul>{{range .}}<li class="{{.Severity}}">{{with .Resolver}}{{.}}: {{end}}{{.Message}}</li>{{end}}</ul>
+  {{end}}
+  <p class="lead"><a href="/api/check?host={{$.Host}}&amp;type={{$.Type}}">This check as JSON</a></p>
+  {{end}}
+</main>
+</body>
+</html>

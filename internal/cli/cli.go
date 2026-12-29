@@ -87,6 +87,8 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer, getenv fu
 	switch args[0] {
 	case "check":
 		return runCheck(ctx, args[1:], stdout, stderr, getenv)
+	case "serve":
+		return runServe(ctx, args[1:], stdout, stderr, getenv)
 	case "version", "--version", "-version":
 		fmt.Fprintf(stdout, "%s %s\n", name, version())
 		return ExitConsistent
@@ -98,6 +100,8 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer, getenv fu
 		switch topic {
 		case "check":
 			fmt.Fprint(stdout, checkHelp)
+		case "serve":
+			fmt.Fprint(stdout, serveHelp)
 		case "", "help", "version":
 			fmt.Fprint(stdout, mainHelp)
 		default:
@@ -172,6 +176,23 @@ func runCheck(ctx context.Context, args []string, stdout, stderr io.Writer, gete
 		level = slog.LevelDebug
 	}
 	log := slog.New(slog.NewTextHandler(stderr, &slog.HandlerOptions{Level: level}))
+	rep, meta := check(ctx, s, log)
+	if err := output.Render(stdout, s.Output, &rep, meta); err != nil {
+		fmt.Fprintf(stderr, "error: writing output: %v\n", err)
+		return ExitInternalError
+	}
+	if s.Export != "" {
+		if err := output.Export(s.Export, s.ExportFormat, s.Overwrite, &rep, meta); err != nil {
+			fmt.Fprintf(stderr, "error: export failed: %v\n", err)
+			return ExitExportError
+		}
+		log.Debug("exported result", "path", s.Export, "format", s.ExportFormat)
+	}
+	return ExitCode(rep.Status)
+}
+
+// check queries every resolver and compares the answers.
+func check(ctx context.Context, s *config.Settings, log *slog.Logger) (compare.Report, output.Meta) {
 	log.Debug("starting check", "query", s.QueryName, "type", dns.TypeToString[s.Type], "resolvers", len(s.Resolvers),
 		"protocol", s.Protocol, "tcp_fallback", s.TCPFallback, "timeout", s.Timeout, "retries", s.Retries,
 		"retry_delay", s.RetryDelay, "concurrency", s.Concurrency)
@@ -190,19 +211,7 @@ func runCheck(ctx context.Context, args []string, stdout, stderr io.Writer, gete
 		Version: version(), QueryName: s.QueryName, QueryType: dns.TypeToString[s.Type], Protocol: s.Protocol,
 		TCPFallback: s.TCPFallback, Timeout: s.Timeout, Retries: s.Retries, Verbose: s.Verbose,
 	}
-
-	if err := output.Render(stdout, s.Output, &rep, meta); err != nil {
-		fmt.Fprintf(stderr, "error: writing output: %v\n", err)
-		return ExitInternalError
-	}
-	if s.Export != "" {
-		if err := output.Export(s.Export, s.ExportFormat, s.Overwrite, &rep, meta); err != nil {
-			fmt.Fprintf(stderr, "error: export failed: %v\n", err)
-			return ExitExportError
-		}
-		log.Debug("exported result", "path", s.Export, "format", s.ExportFormat)
-	}
-	return ExitCode(rep.Status)
+	return rep, meta
 }
 
 func notes(in []config.Note) []compare.Issue {
