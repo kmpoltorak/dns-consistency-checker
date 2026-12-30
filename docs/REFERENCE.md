@@ -30,8 +30,9 @@ see [Getting Started](GETTING_STARTED.md); for the internal design see
 
 ```text
 dns-consistency-checker check [flags]
+dns-consistency-checker serve [flags]
 dns-consistency-checker version
-dns-consistency-checker help [check]
+dns-consistency-checker help [check|serve]
 ```
 
 | Flag | Default | Env | Description |
@@ -58,6 +59,14 @@ dns-consistency-checker help [check]
 
 Flags accept both `--flag value` and `--flag=value` (single dash also works).
 `dns-consistency-checker help check` prints the complete reference.
+
+`serve` starts the [web page](../README.md#web-page). It takes the resolvers of
+`check` (`--server`, `--servers-file`, `--config`), the variables above, and:
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--listen ADDR` | `127.0.0.1:8080` | Address to listen on |
+| `--max-checks N` | `4` | Checks running at once; more get HTTP 429 |
 
 ## Resolver Input
 
@@ -356,7 +365,7 @@ TCP fallback: 2 (UDP answer truncated, query repeated over TCP)
   example.com. TXT via cloudflare (1.1.1.1)
   example.com. TXT via google (8.8.8.8)
 ```
- With `--no-tcp-fallback` the
+With `--no-tcp-fallback` the
 truncated answer is kept, the `truncated` flag is reported, and a warning
 issue says the RRset may be incomplete.
 

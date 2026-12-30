@@ -2,7 +2,7 @@
 
 This document describes how `dns-consistency-checker` is built. User-facing
 behaviour (flags, comparison rules, output schema, exit codes) is documented
-in the [README](../README.md).
+in the [README](../README.md) and the [Reference](REFERENCE.md).
 
 ## Pipeline
 
@@ -39,12 +39,13 @@ exit code
 
 | Package | Responsibility | Depends on |
 |---------|----------------|------------|
-| `cli` | commands, flag parsing, help, logging setup, exit codes | config, dnsclient, compare, output |
+| `cli` | commands, flag parsing, help, logging setup, exit codes | config, dnsclient, compare, output, web |
 | `config` | settings model, limits, precedence, files, validation | dnsclient, normalize |
 | `dnsclient` | endpoints, exchange, fallback, retries, pool, CNAME extraction | normalize |
 | `normalize` | record registry, canonical values, expected parsing | miekg/dns |
 | `compare` | consistency engine | dnsclient, normalize |
 | `output` | document schema, table, JSON/YAML, export | compare, dnsclient |
+| `web` | page and JSON API of the `serve` command; runs the check that `cli` gives it | output |
 | `testdns` | in-process DNS servers for tests | miekg/dns |
 
 There are no interfaces: every component has exactly one implementation, and
@@ -238,3 +239,6 @@ Windows, `go test -race` on Linux, golangci-lint, govulncheck, and a Docker
 build with a smoke test. It also runs weekly, so newly published
 vulnerabilities in dependencies or the Go toolchain are reported even without
 code changes. No step needs Internet DNS resolvers.
+
+A pushed tag `v*` runs [`release.yml`](../.github/workflows/release.yml): binaries for
+Linux and macOS with checksums, and the image for amd64 and arm64.
