@@ -67,8 +67,11 @@ func TestIntegrationServeReportsAnswers(t *testing.T) {
 	if code != http.StatusOK || !strings.Contains(body, "INCONSISTENT") || !strings.Contains(body, "10.0.0.1") || !strings.Contains(body, "10.0.0.2") {
 		t.Fatalf("code=%d body=%s", code, body)
 	}
-	if !strings.Contains(h.Get("Content-Security-Policy"), "default-src 'none'") {
+	if !strings.Contains(h.Get("Content-Security-Policy"), "default-src 'none'; style-src 'self'; img-src 'self'") {
 		t.Fatalf("headers=%v", h)
+	}
+	if code, _, h := get(t, srv.URL+"/icon.svg"); code != http.StatusOK || h.Get("Content-Type") != "image/svg+xml" {
+		t.Fatalf("icon: code=%d headers=%v", code, h)
 	}
 }
 
