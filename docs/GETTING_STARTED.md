@@ -5,7 +5,15 @@ flag and rule is described in detail in the [Reference](REFERENCE.md).
 
 ## 1. Install
 
-You need Go 1.27 or newer.
+Binaries for Linux and macOS are in
+[Releases](https://github.com/kmpoltorak/dns-consistency-checker/releases). Or run the
+image, a static binary on a distroless, non-root base:
+
+```bash
+docker run --rm ghcr.io/kmpoltorak/dns-consistency-checker:latest check --host example.com --server 1.1.1.1 --server 8.8.8.8
+```
+
+Or with Go 1.27 or newer:
 
 ```bash
 go install github.com/kmpoltorak/dns-consistency-checker/cmd/dns-consistency-checker@latest
@@ -21,19 +29,11 @@ make build
 ./bin/dns-consistency-checker version
 ```
 
-Or use Docker (optional; the image is a static binary on a distroless,
-non-root base):
-
-```bash
-make docker-build
-docker run --rm dns-consistency-checker:latest check --host example.com --server 1.1.1.1 --server 8.8.8.8
-```
-
 The examples below use the short alias `dcc`. Set it once per terminal
 session:
 
 ```bash
-alias dcc=dns-consistency-checker                    # after go install
+alias dcc=dns-consistency-checker                    # after go install, or with the binary in PATH
 alias dcc="$PWD/bin/dns-consistency-checker"          # after make build (run in the repository)
 ```
 
